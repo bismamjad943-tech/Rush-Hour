@@ -104,8 +104,30 @@ void moveDemoCar() {
 // ============================================================
 float myBrown[] = {0.36, 0.20, 0.14};
 float myYellow[] = {1.0, 0.92, 0.0};
+// treesss
+float treeBrown[] = {0.65, 0.38, 0.18};
+float treeGreen[] = {0.0, 0.6, 0.1};
+float white[] = {1.0, 1.0, 1.0};
+float coneOrange[] = {1.0, 0.35, 0.0};
+float coneBlack[] = {0.1, 0.1, 0.1};
+//to draw traffic cones
+void DrawCone(int x, int y)
+{
+    // Orange triangle
+    DrawTriangle(x, y, x + 40, y, x + 20, y + 50, coneOrange);
 
+    // Black base
+    DrawRectangle(x - 5, y - 5, 50, 5, coneBlack);
+}
+//to draw trees
+void DrawTree(int x, int y)
+{
+    // Tree trunk
+    DrawRectangle(x - 5, y, 10, 25, treeBrown);
 
+    // Tree leaves
+    DrawCircle(x, y + 35, 20, treeGreen);
+}
 void GameDisplay()
 {
     // Black background is repreentaion of road
@@ -123,21 +145,51 @@ void GameDisplay()
     DrawRectangle(69, 417, 27, 157, myYellow);
     DrawRectangle(69, 174, 27, 161, myYellow);
 
-    // Second column
+    // Second road
     DrawRectangle(354, 591, 30, 177, myYellow);
     DrawRectangle(357, 374, 30, 168, myYellow);
     DrawRectangle(357, 130, 30, 175, myYellow);
 
-    // Third column
+    // Third road
     DrawRectangle(639, 588, 36, 192, myYellow);
     DrawRectangle(639, 342, 36, 170, myYellow);
     DrawRectangle(639, 94, 36, 157, myYellow);
 
-    // Fourth column
+    // Fourth road
     DrawRectangle(895, 622, 29, 172, myYellow);
     DrawRectangle(895, 342, 29, 164, myYellow);
     DrawRectangle(895, 85, 29, 192, myYellow);
+    // White boundary lines
+// First patch
+DrawRectangle(165, 0, 3, 840, white);
+DrawRectangle(282, 0, 3, 840, white);
 
+// Second patch
+DrawRectangle(461, 0, 3, 840, white);
+DrawRectangle(581, 0, 3, 840, white);
+
+// Third patch
+DrawRectangle(731, 0, 3, 840, white);
+DrawRectangle(815, 0, 3, 840, white);
+    //trees on first soil  column
+DrawTree(225, 599);
+DrawTree(225, 389);
+DrawTree(225, 181);
+
+// trees on second soil column
+DrawTree(522, 599);
+DrawTree(522, 389);
+DrawTree(522, 181);
+
+// Trees on third soil column
+DrawTree(775, 599);
+DrawTree(775, 389);
+DrawTree(775, 181);
+//trafic cone which represent the obstacles instead of boxes
+DrawCone(290, 650);
+DrawCone(550, 400);
+DrawCone(950, 500);
+DrawCone(290, 200);
     glutSwapBuffers();
 }
 

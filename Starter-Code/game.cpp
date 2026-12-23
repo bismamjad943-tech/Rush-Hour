@@ -102,40 +102,42 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+float myBrown[] = {0.36, 0.20, 0.14};
+float myYellow[] = {1.0, 0.92, 0.0};
+
+
 void GameDisplay()
 {
-    // White background = white road
-    glClearColor(1.0, 1.0, 1.0, 1.0);
+    // Black background is repreentaion of road
+    glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    // Road ki vertical lines (har 51 pixel ke baad ek line)
-    for (int x = 0; x <= 1020; x = x + 51) {
-        DrawRectangle(x, 0, 1, 840, colors[BLACK]);
-    }
+    // Brown rectangles are the representation of soil
+    DrawRectangle(168, 95, 114, 650, myBrown);
+    DrawRectangle(464, 95, 117, 628, myBrown);
+    DrawRectangle(734, 106, 81, 632, myBrown);
 
-    // Black buildings: DrawRectangle(x, y, width, height, color)
-    DrawRectangle(102, 714, 153, 42, colors[BLACK]);
-    DrawRectangle(459, 714, 561, 42, colors[BLACK]);
-    DrawRectangle(357, 546, 51, 168, colors[BLACK]);
-    DrawRectangle(612, 420, 51, 252, colors[BLACK]);
-    DrawRectangle(918, 462, 51, 210, colors[BLACK]);
-    DrawRectangle(102, 546, 102, 42, colors[BLACK]);
-    DrawRectangle(255, 546, 102, 42, colors[BLACK]);
-    DrawRectangle(663, 546, 153, 42, colors[BLACK]);
-    DrawRectangle(153, 462, 51, 84, colors[BLACK]);
-    DrawRectangle(459, 504, 51, 42, colors[BLACK]);
-    DrawRectangle(459, 378, 51, 84, colors[BLACK]);
-    DrawRectangle(357, 378, 102, 42, colors[BLACK]);
-    DrawRectangle(255, 84, 51, 294, colors[BLACK]);
-    DrawRectangle(561, 210, 51, 126, colors[BLACK]);
-    DrawRectangle(357, 210, 204, 42, colors[BLACK]);
-    DrawRectangle(102, 168, 102, 126, colors[BLACK]);
-    DrawRectangle(714, 252, 306, 42, colors[BLACK]);
-    DrawRectangle(714, 126, 51, 126, colors[BLACK]);
-    DrawRectangle(459, 0, 51, 126, colors[BLACK]);
-    DrawRectangle(867, 42, 102, 42, colors[BLACK]);
+    // Yellow rectangles - first column are the representaion 
+    //of buildings ans also used to enhance the road
+    DrawRectangle(69, 644, 27, 153, myYellow);
+    DrawRectangle(69, 417, 27, 157, myYellow);
+    DrawRectangle(69, 174, 27, 161, myYellow);
 
-    // Display everything
+    // Second column
+    DrawRectangle(354, 591, 30, 177, myYellow);
+    DrawRectangle(357, 374, 30, 168, myYellow);
+    DrawRectangle(357, 130, 30, 175, myYellow);
+
+    // Third column
+    DrawRectangle(639, 588, 36, 192, myYellow);
+    DrawRectangle(639, 342, 36, 170, myYellow);
+    DrawRectangle(639, 94, 36, 157, myYellow);
+
+    // Fourth column
+    DrawRectangle(895, 622, 29, 172, myYellow);
+    DrawRectangle(895, 342, 29, 164, myYellow);
+    DrawRectangle(895, 85, 29, 192, myYellow);
+
     glutSwapBuffers();
 }
 

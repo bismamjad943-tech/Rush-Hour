@@ -27,8 +27,8 @@ using namespace std;
 
 // Position of the player's car (x = horizontal, y = vertical).
 // (0, 0) is the bottom-left corner of the window.
-int carX = 400;
-int carY = 400;
+int carX = 10;
+int carY = 750;
 
 // The player's score (increases as the game progresses).
 int score = 0;
@@ -63,8 +63,23 @@ void SetCanvasSize(int width, int height) {
 //  Draws the player's car as a white square at (carX, carY).
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
+// custom colurs 
+float myBrown[] = {0.36, 0.20, 0.14};
+float myYellow[] = {1.0, 0.92, 0.0};
+// treesss
+float treeBrown[] = {0.65, 0.38, 0.18};
+float treeGreen[] = {0.0, 0.6, 0.1};
+float white[] = {1.0, 1.0, 1.0};
+float coneOrange[] = {1.0, 0.35, 0.0};
+float coneBlack[] = {0.1, 0.1, 0.1};
+float wheelGrey[] = {0.3, 0.3, 0.3};
 void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+    // Temporary visible taxi body for testing
+   DrawRectangle(carX, carY, 50, 30, myYellow);
+
+    // Two black wheels
+    DrawCircle(carX + 10, carY, 6, wheelGrey);
+DrawCircle(carX + 40, carY, 6, wheelGrey);
 }
 
 
@@ -102,14 +117,7 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
-float myBrown[] = {0.36, 0.20, 0.14};
-float myYellow[] = {1.0, 0.92, 0.0};
-// treesss
-float treeBrown[] = {0.65, 0.38, 0.18};
-float treeGreen[] = {0.0, 0.6, 0.1};
-float white[] = {1.0, 1.0, 1.0};
-float coneOrange[] = {1.0, 0.35, 0.0};
-float coneBlack[] = {0.1, 0.1, 0.1};
+
 //to draw traffic cones
 void DrawCone(int x, int y)
 {
@@ -190,6 +198,8 @@ DrawCone(290, 650);
 DrawCone(550, 400);
 DrawCone(950, 500);
 DrawCone(290, 200);
+// Draw car
+drawCar();
     glutSwapBuffers();
 }
 
@@ -263,8 +273,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // ============================================================
 void Timer(int unused) {
 
-    // Move the demo car back and forth automatically
-    moveDemoCar();
+    // Automatic demo movement is paused while testing taxi visibility.
+    // Arrow keys will move the taxi.
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);

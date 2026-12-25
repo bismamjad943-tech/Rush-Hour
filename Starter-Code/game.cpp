@@ -11,7 +11,9 @@ int carX = 10;
 int carY = 750;
 
 int score = 0;
+bool collision = false;
 bool movingLeft = true;
+string statusMessage = "";
 
 // Passenger positions
 int passengerX[3] = {25, 410, 700};
@@ -38,9 +40,37 @@ float trafficCyan[] = {0.0, 0.8, 0.9};
 // Traffic taxi positions and movement
 int trafficX[2] = {50, 400};
 int trafficY[2] = {150, 500};
+int trafficDX[2] = {0, 0};
+int trafficDY[2] = {1, -1};
 
 int trafficSpeed[2] = {5, 7};
 int trafficDirection[2] = {1, -1};
+void generateRandomTraffic() {
+    for(int i = 0; i < 2; i++) {
+
+        int area = rand() % 3;
+
+        if(area == 0) {
+            trafficX[i] = 20 + rand() % 130;
+        }
+        else if(area == 1) {
+            trafficX[i] = 170 + rand() % 110;
+        }
+        else {
+            trafficX[i] = 465 + rand() % 350;
+        }
+
+        trafficY[i] = 100 + rand() % 650;
+
+        int direction = rand() % 4;
+
+        trafficDX[i] = (direction == 2) ? 1 :
+                       (direction == 3) ? -1 : 0;
+
+        trafficDY[i] = (direction == 0) ? 1 :
+                       (direction == 1) ? -1 : 0;
+    }
+}
 
 
 // Canvas size
@@ -173,7 +203,8 @@ void GameDisplay() {
 
     // Moving traffic taxis
     drawTrafficTaxis();
-
+    DrawString(20, 800, "Score: " + to_string(score), colors[WHITE]);
+DrawString(750, 800, statusMessage, colors[WHITE]);
     // Player taxi
     drawCar();
 
@@ -184,18 +215,39 @@ void GameDisplay() {
 // Arrow key controls
 void NonPrintableKeys(int key, int x, int y) {
 
-    if(key == GLUT_KEY_LEFT) {
-        carX -= 10;
+    int newX = carX;
+    int newY = carY;
+
+    if(key == GLUT_KEY_LEFT)
+        newX -= 10;
+    else if(key == GLUT_KEY_RIGHT)
+        newX += 10;
+    else if(key == GLUT_KEY_UP)
+        newY += 10;
+    else if(key == GLUT_KEY_DOWN)
+        newY -= 10;
+
+    // Screen boundaries
+    if(newX < 0 || newY < 0 ||
+       newX + 50 > 1020 || newY + 30 > 840)
+        return;
+
+    // Traffic car collision
+    for(int i = 0; i < 2; i++) {
+
+        if(newX < trafficX[i] + 50 &&
+           newX + 50 > trafficX[i] &&
+           newY < trafficY[i] + 30 &&
+           newY + 30 > trafficY[i]) {
+
+            score -= 5;
+            cout << "Traffic collision! Score: " << score << endl;
+            return;
+        }
     }
-    else if(key == GLUT_KEY_RIGHT) {
-        carX += 10;
-    }
-    else if(key == GLUT_KEY_UP) {
-        carY += 10;
-    }
-    else if(key == GLUT_KEY_DOWN) {
-        carY -= 10;
-    }
+
+    carX = newX;
+    carY = newY;
 
     glutPostRedisplay();
 }
@@ -208,44 +260,138 @@ void PrintableKeys(unsigned char key, int x, int y) {
         exit(0);
     }
 
-    if(key == 'b' || key == 'B') {
-        cout << "Bomb placed at ("
-             << carX << ", " << carY << ")" << endl;
+    // Passenger pickup using Spacebar
+    if(key == ' ') {
+
+        for(int i = 0; i < 3; i++) {
+
+            if(passengerActive[i] &&
+               carX < passengerX[i] + 30 &&
+               carX + 50 > passengerX[i] &&
+               carY < passengerY[i] + 40 &&
+               carY + 30 > passengerY[i]) {
+
+                passengerActive[i] = false;
+statusMessage = "Passenger Picked!";
+                cout << "Passenger picked up!" << endl;
+                break;
+            }
+        }
     }
 
     glutPostRedisplay();
+}
+// blocking prevention
+bool isBlocked(int x, int y, int carIndex) {
+    // Screen boundaries
+if(x < 0 || y < 0 || x + 50 > 1020 || y + 30 > 840)
+    return true;
+
+   // Yellow buildings
+int bx[] = {69, 69, 69, 354, 357, 357,
+            639, 639, 639, 895, 895, 895};
+
+int by[] = {644, 417, 174, 591, 374, 130,
+            588, 342, 94, 622, 342, 85};
+
+int bw[] = {27, 27, 27, 30, 30, 30,
+            36, 36, 36, 29, 29, 29};
+
+int bh[] = {153, 157, 161, 177, 168, 175,
+            192, 170, 157, 172, 164, 192};
+
+for(int i = 0; i < 12; i++) {
+    if(x < bx[i] + bw[i] && x + 50 > bx[i] &&
+       y < by[i] + bh[i] && y + 30 > by[i])
+        return true;
+}
+        // Trees
+int treeX[] = {225, 522, 775};
+int treeY[] = {599, 389, 181};
+
+for(int i = 0; i < 3; i++) {
+    for(int j = 0; j < 3; j++) {
+
+        if(x < treeX[i] + 20 && x + 50 > treeX[i] - 20 &&
+           y < treeY[j] + 55 && y + 30 > treeY[j])
+            return true;
+    }
+}
+
+// Traffic cones
+int coneX[] = {290, 550, 950, 290};
+int coneY[] = {650, 400, 500, 200};
+
+for(int i = 0; i < 4; i++) {
+    if(x < coneX[i] + 45 && x + 50 > coneX[i] - 5 &&
+       y < coneY[i] + 50 && y + 30 > coneY[i] - 5)
+        return true;
+}
+
+    // Other traffic cars
+    for(int i = 0; i < 2; i++) {
+        if(i == carIndex) continue;
+
+        if(x < trafficX[i] + 50 && x + 50 > trafficX[i] &&
+           y < trafficY[i] + 30 && y + 30 > trafficY[i])
+            return true;
+    }
+
+    return false;
 }
 
 
 // Timer: moves traffic taxis
 
-void Timer(int unused)
+void Timer(int value)
 {
     for(int i = 0; i < 2; i++)
     {
-        int nextY = trafficY[i] +
-                    trafficSpeed[i] * trafficDirection[i];
+        int newX = trafficX[i] + trafficDX[i] * trafficSpeed[i];
+        int newY = trafficY[i] + trafficDY[i] * trafficSpeed[i];
 
-        // Upper boundary
-        if(nextY + 30 >= 840)
+        if(isBlocked(newX, newY, i))
         {
-            trafficY[i] = 810;
-            trafficDirection[i] = -1;
-        }
-        // Lower boundary
-        else if(nextY <= 0)
-        {
-            trafficY[i] = 0;
-            trafficDirection[i] = 1;
+            bool moved = false;
+
+            for(int attempt = 0; attempt < 4; attempt++)
+            {
+                int direction = rand() % 4;
+
+                int dx = 0, dy = 0;
+
+                if(direction == 0) dy = 1;
+                else if(direction == 1) dy = -1;
+                else if(direction == 2) dx = 1;
+                else dx = -1;
+
+                int testX = trafficX[i] + dx * trafficSpeed[i];
+                int testY = trafficY[i] + dy * trafficSpeed[i];
+
+                if(!isBlocked(testX, testY, i))
+                {
+                    trafficDX[i] = dx;
+                    trafficDY[i] = dy;
+                    moved = true;
+                    break;
+                }
+            }
+
+            if(!moved)
+{
+    trafficDX[i] *= -1;
+    trafficDY[i] *= -1;
+}
         }
         else
         {
-            trafficY[i] = nextY;
+            trafficX[i] = newX;
+            trafficY[i] = newY;
         }
     }
 
-    glutTimerFunc(100, Timer, 0);
     glutPostRedisplay();
+    glutTimerFunc(100, Timer, 0);
 }
 
 
@@ -282,6 +428,7 @@ int main(int argc, char* argv[]) {
     int windowHeight = 840;
 
     InitRandomizer();
+    generateRandomTraffic();
 
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);

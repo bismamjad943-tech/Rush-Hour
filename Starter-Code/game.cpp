@@ -33,9 +33,15 @@ int timeLeft = 180;
 bool trafficOvertaken[5] = {false, false, false, false, false};
 bool gameStarted = true;
 void generatePassengers();
+bool showStartMenu = true;
+void GameClock(int value);
 // Custom colours
 float myBrown[] = {0.36, 0.20, 0.14};
 float myYellow[] = {1.0, 0.92, 0.0};
+float myRed[] = {1.0, 0.0, 0.0};
+float* playerColor = myYellow;
+bool showNameInput = false;
+string playerName = "";
 
 float treeBrown[] = {0.65, 0.38, 0.18};
 float treeGreen[] = {0.0, 0.6, 0.1};
@@ -155,7 +161,7 @@ void SetCanvasSize(int width, int height) {
 
 // Player taxi
 void drawCar() {
-    DrawRectangle(carX, carY, 50, 30, myYellow);
+   DrawRectangle(carX, carY, 50, 30, playerColor);
 
     DrawCircle(carX + 10, carY, 6, wheelGrey);
     DrawCircle(carX + 40, carY, 6, wheelGrey);
@@ -231,6 +237,30 @@ void GameDisplay() {
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
 
+    // Start Menu
+    if(showStartMenu) {
+
+        DrawString(400, 600, "RUSH HOUR", colors[YELLOW]);
+        DrawString(350, 500, "Press 1 - Red Taxi", colors[WHITE]);
+        DrawString(350, 450, "Press 2 - Yellow Taxi", colors[WHITE]);
+        DrawString(350, 400, "Press 3 - Random Taxi", colors[WHITE]);
+        DrawString(350, 350, "Press ENTER to Continue", colors[WHITE]);
+
+        glutSwapBuffers();
+        return;
+    }
+
+    // Name Entry Screen
+    if(showNameInput) {
+
+        DrawString(350, 600, "ENTER YOUR NAME:", colors[WHITE]);
+        DrawString(350, 550, playerName, colors[WHITE]);
+        DrawString(350, 450, "Press ENTER to Start Game", colors[WHITE]);
+
+        glutSwapBuffers();
+        return;
+    }
+
     // Soil columns
     DrawRectangle(168, 95, 114, 650, myBrown);
     DrawRectangle(464, 95, 117, 628, myBrown);
@@ -259,24 +289,20 @@ void GameDisplay() {
     // White boundary lines
     DrawRectangle(165, 0, 3, 840, white);
     DrawRectangle(282, 0, 3, 840, white);
-
     DrawRectangle(461, 0, 3, 840, white);
     DrawRectangle(581, 0, 3, 840, white);
-
     DrawRectangle(731, 0, 3, 840, white);
     DrawRectangle(815, 0, 3, 840, white);
 
-    // Trees on first soil column
+    // Trees
     DrawTree(225, 599);
     DrawTree(225, 389);
     DrawTree(225, 181);
 
-    // Trees on second soil column
     DrawTree(522, 599);
     DrawTree(522, 389);
     DrawTree(522, 181);
 
-    // Trees on third soil column
     DrawTree(775, 599);
     DrawTree(775, 389);
     DrawTree(775, 181);
@@ -294,73 +320,135 @@ void GameDisplay() {
         }
     }
 
-    // Moving traffic taxis
+    // Traffic taxis
     drawTrafficTaxis();
-    DrawString(20, 800, "Score: " + to_string(score), colors[WHITE]);
 
-DrawString(20, 770,
-    "Time: " + to_string(timeLeft / 60) +
-    ":" + (timeLeft % 60 < 10 ? "0" : "") +
-    to_string(timeLeft % 60),
-    colors[WHITE]);
+    // Score, Player Name and Time
+    DrawString(10, 800, "Score: " + to_string(score), colors[WHITE]);
 
-if(!gameOver) {
-    DrawString(750, 800, statusMessage, colors[WHITE]);
-}
-// Passenger destination
-if(destinationActive) {
-    DrawCircle(destinationX, destinationY, 15, colors[GREEN]);
-}
-//game over
+    DrawString(5, 45, "Player: " + playerName, colors[WHITE]);
 
-if(gameOver) {
+    DrawString(5,20,
+        "Time: " + to_string(timeLeft / 60) +
+        ":" + (timeLeft % 60 < 10 ? "0" : "") +
+        to_string(timeLeft % 60),
+        colors[WHITE]);
 
-    if(score >= 100) {
-        DrawString(450, 500, "YOU WIN!", colors[GREEN]);
-    }
-    else {
-        DrawString(400, 500, "GAME OVER!", colors[RED]);
-
-        // Emoji immediately after GAME OVER
-        drawSadEmoji(530, 510);
+    if(!gameOver) {
+        DrawString(750, 800, statusMessage, colors[WHITE]);
     }
 
-    DrawString(430, 400,
-               "Final Score: " + to_string(score),
-               colors[WHITE]);
-               DrawString(400, 350, "Press R to Restart", colors[RED]);
-}
-    // Player taxi
+    // Passenger destination
+    if(destinationActive) {
+        DrawCircle(destinationX, destinationY, 15, colors[GREEN]);
+    }
+
+    // Game Over
+    if(gameOver) {
+
+        if(score >= 100) {
+            DrawString(450, 500, "YOU WIN!", colors[GREEN]);
+        }
+        else {
+            DrawString(400, 500, "GAME OVER!", colors[RED]);
+            drawSadEmoji(530, 510);
+        }
+
+        DrawString(430, 400,
+                   "Final Score: " + to_string(score),
+                   colors[WHITE]);
+
+        DrawString(400, 350, "Press R to Restart", colors[RED]);
+    }
+
     drawCar();
 
     glutSwapBuffers();
 }
+
 // Player arrow key controls
 void PrintableKeys(unsigned char key, int x, int y) {
 
     if(key == 27) {
         exit(0);
     }
-    if(gameOver && (key == 'r' || key == 'R')) {
-    gameOver = false;
-    score = 0;
-    carX = 10;
-carY = 750;
-collision = false;
-    timeLeft = 180;
-    statusMessage = "";
-    passengerPicked = false;
-    destinationActive = false;
-    deliveredPassengers = 0;
-    generatePassengers();
-    generateRandomTraffic();
-for(int i = 0; i < 5; i++) {
-    trafficOvertaken[i] = false;
-}
-}
-    if(gameOver)
-    return;
 
+    // Start Menu
+    if(showStartMenu) {
+
+        if(key == '1') {
+            playerColor = myRed;
+        }
+        else if(key == '2') {
+            playerColor = myYellow;
+        }
+        else if(key == '3') {
+            if(rand() % 2 == 0)
+                playerColor = myRed;
+            else
+                playerColor = myYellow;
+        }
+        else if(key == 13) {
+            showStartMenu = false;
+            showNameInput = true;
+        }
+
+        glutPostRedisplay();
+        return;
+    }
+
+    // Name Entry
+    if(showNameInput) {
+
+        if(key == 13 && playerName.length() > 0) {
+            showNameInput = false;
+            glutTimerFunc(1000, GameClock, 0);
+        }
+        else if(key == 8 && playerName.length() > 0) {
+            playerName.pop_back();
+        }
+        else if(key >= 32 && key <= 126 &&
+                playerName.length() < 15) {
+            playerName += key;
+        }
+
+        glutPostRedisplay();
+        return;
+    }
+
+    // Restart
+    if(gameOver && (key == 'r' || key == 'R')) {
+
+        gameOver = false;
+        score = 0;
+        carX = 10;
+        carY = 750;
+        collision = false;
+        timeLeft = 180;
+        statusMessage = "";
+        passengerPicked = false;
+        destinationActive = false;
+        deliveredPassengers = 0;
+
+        totalTraffic = 2;
+
+        generatePassengers();
+        generateRandomTraffic();
+
+        for(int i = 0; i < 5; i++) {
+            trafficOvertaken[i] = false;
+            passengerHit[i] = false;
+        }
+
+        glutTimerFunc(1000, GameClock, 0);
+        glutPostRedisplay();
+        return;
+    }
+
+    if(gameOver)
+        return;
+
+    // Passenger pickup and delivery
     if(key == ' ') {
 
         for(int i = 0; i < 5; i++) {
@@ -375,48 +463,50 @@ for(int i = 0; i < 5; i++) {
                 spawnPassenger(i);
 
                 statusMessage = "Passenger Picked!";
-
                 passengerPicked = true;
 
                 do {
-    destinationX = 20 + rand() % 950;
-    destinationY = 20 + rand() % 780;
+                    destinationX = 20 + rand() % 950;
+                    destinationY = 20 + rand() % 780;
+                } while(isDestinationBlocked(destinationX, destinationY));
 
-} while(isDestinationBlocked(destinationX, destinationY));
                 destinationActive = true;
 
                 cout << "Passenger picked up!" << endl;
                 break;
             }
         }
-        //hen passengers drop give 10bonus point
+
+        // Passenger delivery
         if(passengerPicked && destinationActive &&
-   carX < destinationX + 15 &&
-   carX + 50 > destinationX - 15 &&
-   carY < destinationY + 15 &&
-   carY + 30 > destinationY - 15) {
+           carX < destinationX + 15 &&
+           carX + 50 > destinationX - 15 &&
+           carY < destinationY + 15 &&
+           carY + 30 > destinationY - 15) {
 
-    destinationActive = false;
-    passengerPicked = false;
-    score += 10;
-    statusMessage = "Passenger Delivered! +10";
-deliveredPassengers++;
+            destinationActive = false;
+            passengerPicked = false;
+            score += 10;
+            statusMessage = "Passenger Delivered! +10";
 
-if(deliveredPassengers % 2 == 0) {
+            deliveredPassengers++;
 
-    addTrafficCar();
+            if(deliveredPassengers % 2 == 0) {
 
-   for(int i = 0; i < totalTraffic; i++) {
-    if(trafficSpeed[i] < 10) {
-        trafficSpeed[i] += 1;
-    }
-}
+                addTrafficCar();
 
-    statusMessage = "Traffic Increased!";
-}
-    cout << "Passenger delivered! Score: "
-         << score << endl;
-}
+                for(int i = 0; i < totalTraffic; i++) {
+                    if(trafficSpeed[i] < 10) {
+                        trafficSpeed[i] += 1;
+                    }
+                }
+
+                statusMessage = "Traffic Increased!";
+            }
+
+            cout << "Passenger delivered! Score: "
+                 << score << endl;
+        }
     }
 
     glutPostRedisplay();
@@ -832,6 +922,11 @@ void Timer(int value)
 
 void GameClock(int value) {
 
+    if(showStartMenu) {
+        glutTimerFunc(1000, GameClock, 0);
+        return;
+    }
+
     if(gameOver)
         return;
 
@@ -908,7 +1003,7 @@ cout << "After passenger function" << endl;
     glutMotionFunc(MousePressedAndMoved);
 
     glutTimerFunc(100, Timer, 0);
-    glutTimerFunc(1000, GameClock, 0);
+
 
     glutMainLoop();
 

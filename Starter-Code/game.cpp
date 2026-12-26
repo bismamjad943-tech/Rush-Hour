@@ -24,9 +24,15 @@ int passengerX[5] = {0, 0, 0, 0, 0};
 int passengerY[5] = {0, 0, 0, 0, 0};
 
 bool passengerActive[5] = {true, true, true, false, false};
+bool passengerHit[5] = {false, false, false, false, false};
 bool isPassengerBlocked(int x, int y);
 void spawnPassenger(int slot);
+bool isDestinationBlocked(int x, int y);
 bool gameOver = false;
+int timeLeft = 180;
+bool trafficOvertaken[5] = {false, false, false, false, false};
+bool gameStarted = true;
+void generatePassengers();
 // Custom colours
 float myBrown[] = {0.36, 0.20, 0.14};
 float myYellow[] = {1.0, 0.92, 0.0};
@@ -58,22 +64,32 @@ int deliveredPassengers = 0;
 
 int trafficDirection[2] = {1, -1};
 bool isBlocked(int x, int y, int carIndex);
+
 void generateRandomTraffic() {
+
     for(int i = 0; i < 2; i++) {
 
-        int area = rand() % 3;
+        bool blocked;
 
-        if(area == 0) {
-            trafficX[i] = 20 + rand() % 130;
-        }
-        else if(area == 1) {
-            trafficX[i] = 170 + rand() % 110;
-        }
-        else {
-            trafficX[i] = 465 + rand() % 350;
-        }
+        do {
 
-        trafficY[i] = 100 + rand() % 650;
+            int area = rand() % 3;
+
+            if(area == 0) {
+                trafficX[i] = 20 + rand() % 130;
+            }
+            else if(area == 1) {
+                trafficX[i] = 170 + rand() % 110;
+            }
+            else {
+                trafficX[i] = 465 + rand() % 350;
+            }
+
+            trafficY[i] = 100 + rand() % 650;
+
+            blocked = isBlocked(trafficX[i], trafficY[i], i);
+
+        } while(blocked);
 
         int direction = rand() % 4;
 
@@ -82,16 +98,17 @@ void generateRandomTraffic() {
 
         trafficDY[i] = (direction == 0) ? 1 :
                        (direction == 1) ? -1 : 0;
+
+        trafficSpeed[i] = 5 + i * 2;
     }
 }
-//for other trafic cars
+
 void addTrafficCar() {
 
     if(totalTraffic >= 5)
         return;
 
     int i = totalTraffic;
-
     bool blocked;
 
     do {
@@ -118,12 +135,13 @@ void addTrafficCar() {
     trafficDY[i] = (direction == 0) ? 1 :
                    (direction == 1) ? -1 : 0;
 
-    trafficSpeed[i] = 5 + totalTraffic;
+    trafficSpeed[i] = 5 + i;
 
     totalTraffic++;
 
     cout << "New traffic car added!" << endl;
 }
+
 
 // Canvas size
 void SetCanvasSize(int width, int height) {
@@ -149,7 +167,30 @@ void drawPassenger(int x, int y) {
     DrawRectangle(x, y, 20, 30, white);
     DrawCircle(x + 10, y + 38, 8, white);
 }
+// emoji 
+// Crying sad emoji
+// Small crying emoji
+void drawSadEmoji(int x, int y) {
 
+    float yellowFace[] = {1.0, 0.85, 0.0};
+    float blackEyes[] = {0.0, 0.0, 0.0};
+    float blueTears[] = {0.0, 0.5, 1.0};
+    float pinkMouth[] = {1.0, 0.2, 0.5};
+
+    // Yellow face
+    DrawCircle(x, y, 25, yellowFace);
+
+    // Black eyes
+    DrawCircle(x - 9, y + 7, 5, blackEyes);
+    DrawCircle(x + 9, y + 7, 5, blackEyes);
+
+    // Blue tears
+    DrawRectangle(x - 13, y - 23, 5, 25, blueTears);
+    DrawRectangle(x + 8, y - 23, 5, 25, blueTears);
+
+    // Pink mouth
+    DrawCircle(x, y - 10, 5, pinkMouth);
+}
 
 // Traffic taxis drawing
 void drawTrafficTaxis() {
@@ -256,10 +297,38 @@ void GameDisplay() {
     // Moving traffic taxis
     drawTrafficTaxis();
     DrawString(20, 800, "Score: " + to_string(score), colors[WHITE]);
-DrawString(750, 800, statusMessage, colors[WHITE]);
+
+DrawString(20, 770,
+    "Time: " + to_string(timeLeft / 60) +
+    ":" + (timeLeft % 60 < 10 ? "0" : "") +
+    to_string(timeLeft % 60),
+    colors[WHITE]);
+
+if(!gameOver) {
+    DrawString(750, 800, statusMessage, colors[WHITE]);
+}
 // Passenger destination
 if(destinationActive) {
     DrawCircle(destinationX, destinationY, 15, colors[GREEN]);
+}
+//game over
+
+if(gameOver) {
+
+    if(score >= 100) {
+        DrawString(450, 500, "YOU WIN!", colors[GREEN]);
+    }
+    else {
+        DrawString(400, 500, "GAME OVER!", colors[RED]);
+
+        // Emoji immediately after GAME OVER
+        drawSadEmoji(530, 510);
+    }
+
+    DrawString(430, 400,
+               "Final Score: " + to_string(score),
+               colors[WHITE]);
+               DrawString(400, 350, "Press R to Restart", colors[RED]);
 }
     // Player taxi
     drawCar();
@@ -272,6 +341,23 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if(key == 27) {
         exit(0);
     }
+    if(gameOver && (key == 'r' || key == 'R')) {
+    gameOver = false;
+    score = 0;
+    carX = 10;
+carY = 750;
+collision = false;
+    timeLeft = 180;
+    statusMessage = "";
+    passengerPicked = false;
+    destinationActive = false;
+    deliveredPassengers = 0;
+    generatePassengers();
+    generateRandomTraffic();
+for(int i = 0; i < 5; i++) {
+    trafficOvertaken[i] = false;
+}
+}
     if(gameOver)
     return;
 
@@ -295,7 +381,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
                 do {
     destinationX = 20 + rand() % 950;
     destinationY = 20 + rand() % 780;
-} while(isPassengerBlocked(destinationX, destinationY));
+
+} while(isDestinationBlocked(destinationX, destinationY));
                 destinationActive = true;
 
                 cout << "Passenger picked up!" << endl;
@@ -338,6 +425,7 @@ if(deliveredPassengers % 2 == 0) {
 void NonPrintableKeys(int key, int x, int y) {
     if(gameOver)
     return;
+    
     int newX = carX;
     int newY = carY;
 
@@ -350,18 +438,20 @@ void NonPrintableKeys(int key, int x, int y) {
        newX + 50 > 1020 || newY + 30 > 840)
         return;
 
-    // Traffic collision
-   for(int i = 0; i < totalTraffic; i++) {
+   // Traffic collision
+for(int i = 0; i < totalTraffic; i++) {
+
     if(newX < trafficX[i] + 50 &&
        newX + 50 > trafficX[i] &&
        newY < trafficY[i] + 30 &&
        newY + 30 > trafficY[i]) {
 
-        if(score <= 0) {
-    gameOver = true;
-}
-        statusMessage = "Traffic Collision!";
-        cout << "Traffic collision! Score: " << score << endl;
+        score -= 5;
+        statusMessage = "Traffic Collision! -5";
+
+        cout << "Traffic collision! Score: "
+             << score << endl;
+
         glutPostRedisplay();
         return;
     }
@@ -373,6 +463,65 @@ if(isBlocked(newX, newY, -1)) {
     cout << "Obstacle collision! Score: " << score << endl;
     glutPostRedisplay();
     return;
+}
+
+
+// Overtaking detection
+for(int i = 0; i < totalTraffic; i++) {
+
+    int oldAhead =
+        (carX - trafficX[i]) * trafficDX[i] +
+        (carY - trafficY[i]) * trafficDY[i];
+
+    int newAhead =
+        (newX - trafficX[i]) * trafficDX[i] +
+        (newY - trafficY[i]) * trafficDY[i];
+
+    int sideDistance =
+        abs((newX - trafficX[i]) * trafficDY[i] -
+            (newY - trafficY[i]) * trafficDX[i]);
+
+    int movingSameDirection =
+        (newX - carX) * trafficDX[i] +
+        (newY - carY) * trafficDY[i];
+
+    if(!trafficOvertaken[i] &&
+       oldAhead <= 0 &&
+       newAhead > 0 &&
+       sideDistance < 60 &&
+       movingSameDirection > 0) {
+
+        score += 1;
+        trafficOvertaken[i] = true;
+
+        statusMessage = "Overtake Bonus! +1";
+
+        cout << "Overtake! Score: "
+             << score << endl;
+    }
+}
+// Passenger collision penalty
+// Passenger collision penalty
+if(passengerPicked) {
+
+    for(int i = 0; i < 5; i++) {
+
+        if(passengerActive[i] &&
+           newX < passengerX[i] + 20 &&
+           newX + 50 > passengerX[i] &&
+           newY < passengerY[i] + 40 &&
+           newY + 30 > passengerY[i]) {
+
+            if(!passengerHit[i]) {
+                score -= 5;
+                passengerHit[i] = true;
+                statusMessage = "Passenger Hit! -5";
+            }
+        }
+        else {
+            passengerHit[i] = false;
+        }
+    }
 }
     carX = newX;
     carY = newY;
@@ -489,6 +638,73 @@ bool isPassengerBlocked(int x, int y) {
 
     return false;
 }
+//avoiding spawning of sestination on obstacles
+
+bool isDestinationBlocked(int x, int y) {
+
+    // Trees
+    int treeX[] = {225, 522, 775};
+    int treeY[] = {599, 389, 181};
+
+    for(int i = 0; i < 3; i++) {
+        for(int j = 0; j < 3; j++) {
+
+            if(x - 15 < treeX[i] + 20 &&
+               x + 15 > treeX[i] - 20 &&
+               y - 15 < treeY[j] + 55 &&
+               y + 15 > treeY[j])
+                return true;
+        }
+    }
+
+    // Traffic cones
+    int coneX[] = {290, 550, 950, 290};
+    int coneY[] = {650, 400, 500, 200};
+
+    for(int i = 0; i < 4; i++) {
+
+        if(x - 15 < coneX[i] + 45 &&
+           x + 15 > coneX[i] - 5 &&
+           y - 15 < coneY[i] + 50 &&
+           y + 15 > coneY[i] - 5)
+            return true;
+    }
+
+    // Traffic cars
+    for(int i = 0; i < totalTraffic; i++) {
+
+        if(x - 15 < trafficX[i] + 50 &&
+           x + 15 > trafficX[i] &&
+           y - 15 < trafficY[i] + 30 &&
+           y + 15 > trafficY[i])
+            return true;
+    }
+
+    // Yellow buildings
+    int bx[] = {69,69,69,354,357,357,
+                639,639,639,895,895,895};
+
+    int by[] = {644,417,174,591,374,130,
+                588,342,94,622,342,85};
+
+    int bw[] = {27,27,27,30,30,30,
+                36,36,36,29,29,29};
+
+    int bh[] = {153,157,161,177,168,175,
+                192,170,157,172,164,192};
+
+    for(int i = 0; i < 12; i++) {
+
+        if(x - 15 < bx[i] + bw[i] &&
+           x + 15 > bx[i] &&
+           y - 15 < by[i] + bh[i] &&
+           y + 15 > by[i])
+            return true;
+    }
+
+    return false;
+}
+
 // genrate passenger
 void generatePassengers() {
     int count = 0;
@@ -586,7 +802,9 @@ void Timer(int value)
                 int testX = trafficX[i] + dx * trafficSpeed[i];
                 int testY = trafficY[i] + dy * trafficSpeed[i];
 
-                if(!isBlocked(testX, testY, i))
+                if(!isBlocked(testX, testY, i) &&
+   !(testX < carX + 50 && testX + 50 > carX &&
+     testY < carY + 30 && testY + 30 > carY))
                 {
                     trafficDX[i] = dx;
                     trafficDY[i] = dy;
@@ -612,7 +830,29 @@ void Timer(int value)
     glutTimerFunc(100, Timer, 0);
 }
 
+void GameClock(int value) {
 
+    if(gameOver)
+        return;
+
+    timeLeft--;
+
+    if(timeLeft <= 0) {
+
+        timeLeft = 0;
+        gameOver = true;
+
+        if(score >= 100)
+            statusMessage = "You Win!";
+        else
+            statusMessage = "Game Over!";
+    }
+
+    glutPostRedisplay();
+
+    if(!gameOver)
+        glutTimerFunc(1000, GameClock, 0);
+}
 // Mouse movement
 void MouseMoved(int x, int y) {
     glutPostRedisplay();
@@ -668,6 +908,7 @@ cout << "After passenger function" << endl;
     glutMotionFunc(MousePressedAndMoved);
 
     glutTimerFunc(100, Timer, 0);
+    glutTimerFunc(1000, GameClock, 0);
 
     glutMainLoop();
 
